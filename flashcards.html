@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENGR 2196 Glossary Dashboard</title>
+    <style>
+        :root {
+            --primary-bg: #0f172a;
+            --card-front: #1e293b;
+            --card-back: #0b1329;
+            --accent-glow: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-main);
+            padding: 2rem 1rem;
+            line-height: 1.6;
+            transition: padding 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* --- COLLAPSIBLE HEADER --- */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+            opacity: 1;
+            max-height: 200px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--accent-glow);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Smoothly folds header away in slideshow mode */
+        body.slideshow-active header {
+            opacity: 0;
+            max-height: 0;
+            padding-bottom: 0;
+            margin-bottom: 1rem;
+            border-bottom-color: transparent;
+        }
+
+        body.slideshow-active {
+            padding-top: 1rem;
+        }
+
+        /* --- MANAGEMENT TOOLBAR --- */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            background-color: var(--card-front);
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        button {
+            background-color: var(--primary-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            border-color: var(--accent-glow);
+            color: var(--accent-glow);
+        }
+
+        button.active {
+            background-color: var(--accent-glow);
+            color: var(--primary-bg);
+            border-color: var(--accent-glow);
+        }
+
+        .counter-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        /* --- DISPLAY GRID LAYOUT --- */
+        .grid-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .grid-layout .card-container {
+            height: 280px;
+            width: 100%;
+        }
+
+        /* --- FIXED SLIDESHOW LAYOUT (PREVENTS COLLAPSE) --- */
+        .slideshow-layout {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1.5rem;
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 1rem 0;
+        }
+
+        /* Enforces stable horizontal layout sizes inside flex rows */
+        .slideshow-layout .card-container {
+            flex: 1; 
+            min-width: 300px;
+            max-width: 650px;
+            height: 440px; 
+        }
+
+        .slideshow-layout .keyword-title {
+            font-size: 2rem;
+        }
+
+        .slideshow-layout .definition-text {
+            font-size: 1.15rem;
+            line-height: 1.7;
+        }
+
+        .slideshow-layout .citation-tag {
+            font-size: 0.9rem;
+        }
+
+        .nav-btn {
+            background-color: var(--card-front);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 1rem;
+            font-size: 1.3rem;
+            border-radius: 50%;
+            height: 55px;
+            width: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            border-color: var(--accent-glow);
+            color: var(--accent-glow);
+        }
+
+        /* --- CORE 3D ANIMATION ENGINE --- */
+        .card-container {
+            perspective: 1200px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-container.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-front {
+            background-color: var(--card-front);
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border-top: 5px solid var(--accent-glow);
+        }
+
+        .card-back {
+            background-color: var(--card-back);
+            transform: rotateY(180deg);
+            overflow-y: auto;
+            justify-content: space-between;
+        }
+
+        .keyword-title {
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.02em;
+        }
+
+        .definition-text {
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .citation-tag {
+            color: var(--accent-glow);
+            background: rgba(56, 189, 248, 0.08);
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            font-family: monospace;
+            border: 1px solid rgba(56, 189, 248, 0.15);
+            align-self: flex-start;
+        }
+
+        .flip-prompt {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .card-front .flip-prompt {
+            position: absolute;
+            bottom: 1.5rem;
+        }
+
+        .card-back .flip-prompt {
+            align-self: center;
+            margin-top: 0.75rem;
+        }
+
+        /* Mobile Layout Handling */
+        @media(max-width: 768px) {
+            .slideshow-layout {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            .nav-btn {
+                height: 45px;
+                width: 100%;
+                border-radius: 8px;
+            }
+            .slideshow-layout .card-container {
+                height: 380px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header id="main-header">
+        <h1>Research Vocabulary & Keywords</h1>
+        <p>ENGR 2196 Interactive Glossary Platform</p>
+    </header>
+
+    <div class="controls">
+        <div class="btn-group">
+            <button id="view-grid-btn" class="active" onclick="switchView('grid')">Grid View</button>
+            <button id="view-slide-btn" onclick="switchView('slideshow')">Slideshow View</button>
+        </div>
+        <div class="counter-text" id="glossary-counter">Total Items: 8</div>
+        <button id="shuffle-btn" onclick="shuffleCards()">Shuffle Deck</button>
+    </div>
+
+    <div id="display-wrapper"></div>
+</div>
+
+<script>
+    // TECHNICAL VOCABULARY DECK BLOCK
+    let keywordsDeck = [
+        {
+            title: "Solar Storm",
+            definition: "Periods of solar activity that release energy and charged particles from the Sun. They can start the chain of events that leads to geomagnetic disturbances and GIC problems on Earth.",
+            citation: "(Wang & Ji, 2013, p. 1)"
+        },
+        {
+            title: "Coronal Mass Ejection (CME)",
+            definition: "Large eruptions of solar plasma and magnetic fields from the Sun. They can drive intense geomagnetic storms toward Earth.",
+            citation: "(Riley et al., 2018, p. 2; Watari et al., 2023, PDF p. 7)"
+        },
+        {
+            title: "Geomagnetic Disturbance (GMD)",
+            definition: "Disturbances in Earth's magnetic field that can induce electric fields and currents in long conductors. They are important planning issues for transmission systems.",
+            citation: "(NERC, 2020, p. 1)"
+        },
+        {
+            title: "Geomagnetically Induced Current (GIC)",
+            definition: "Low-frequency, quasi-DC currents induced in long grounded conductors during a solar storm. They can enter power lines and cause abnormal operations in infrastructure.",
+            citation: "(Abda et al., 2020, p. 200237)"
+        },
+        {
+            title: "Quasi-DC Current",
+            definition: "Currents that act almost like direct current in a power grid. They change very slowly over time and can cause a magnetic bias in transformer cores.",
+            citation: "(Gurevich, 2019, p. 342)"
+        },
+        {
+            title: "Transformer Saturation",
+            definition: "This happens when GIC acts like a quasi-DC current in the transformer windings and pushes the magnetic core outside normal linear operation. This can cause half-cycle saturation that leads to heating and harmonics.",
+            citation: "(Abda et al., 2020, p. 200237; Gurevich, 2019, p. 342)"
+        },
+        {
+            title: "Reactive Power",
+            definition: "The power needed to support system voltages in AC networks. GIC-driven transformer core saturation increases the overall reactive power demand, making voltage control issues worse.",
+            citation: "(Abda et al., 2020, p. 200249)"
+        },
+        {
+            title: "Power Transformer",
+            definition: "A critical substation bulk device that steps voltage values up or down for transmission and distribution. Ground loop currents can easily lead to core saturation, overheating, and structural damage.",
+            citation: "(Gurevich, 2019, p. 343)"
+        }
+    ];
+
+    let currentViewMode = 'grid'; 
+    let currentSlideshowIndex = 0;
+
+    // CARD TURNING ENGINE
+    function handleCardFlip(cardElement) {
+        cardElement.classList.toggle('flipped');
+    }
+
+    // SHUFFLE ALGORITHM (Fisher-Yates Model)
+    function shuffleCards() {
+        for (let i = keywordsDeck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [keywordsDeck[i], keywordsDeck[j]] = [keywordsDeck[j], keywordsDeck[i]];
+        }
+        currentSlideshowIndex = 0; 
+        renderDashboard();
+    }
+
+    // MODE DISPATCHER
+    function switchView(mode) {
+        currentViewMode = mode;
+        document.getElementById('view-grid-btn').classList.toggle('active', mode === 'grid');
+        document.getElementById('view-slide-btn').classList.toggle('active', mode === 'slideshow');
+        
+        // Connects execution context directly to the header-collapsing script properties
+        document.body.classList.toggle('slideshow-active', mode === 'slideshow');
+        
+        renderDashboard();
+    }
+
+    // CAROUSEL STEPS
+    function changeSlide(direction) {
+        currentSlideshowIndex += direction;
+        if (currentSlideshowIndex < 0) {
+            currentSlideshowIndex = keywordsDeck.length - 1;
+        } else if (currentSlideshowIndex >= keywordsDeck.length) {
+            currentSlideshowIndex = 0;
+        }
+        renderDashboard();
+    }
+
+    // LAYOUT TEMPLATE BLOCK GENERATOR
+    function createCardHTML(cardData) {
+        return `
+            <div class="card-container" onclick="handleCardFlip(this)">
+                <div class="card-inner">
+                    <div class="card-front">
+                        <h2 class="keyword-title">${cardData.title}</h2>
+                        <div class="flip-prompt">Click to Flip &rarr;</div>
+                    </div>
+                    <div class="card-back">
+                        <p class="definition-text">${cardData.definition}</p>
+                        <div class="citation-tag">${cardData.citation}</div>
+                        <div class="flip-prompt">&larr; Flip Card</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // MAIN RENDER CONTROLLER
+    function renderDashboard() {
+        const displayWrapper = document.getElementById('display-wrapper');
+        const counterText = document.getElementById('glossary-counter');
+        
+        if (currentViewMode === 'grid') {
+            counterText.innerText = `Total Items: ${keywordsDeck.length}`;
+            let htmlContent = '<div class="grid-layout">';
+            keywordsDeck.forEach(card => {
+                htmlContent += createCardHTML(card);
+            });
+            htmlContent += '</div>';
+            displayWrapper.innerHTML = htmlContent;
+        } 
+        else if (currentViewMode === 'slideshow') {
+            counterText.innerText = `Card ${currentSlideshowIndex + 1} of ${keywordsDeck.length}`;
+            const activeCard = keywordsDeck[currentSlideshowIndex];
+            
+            // Explicit buttons stop event bubbling into cards
+            displayWrapper.innerHTML = `
+                <div class="slideshow-layout">
+                    <button class="nav-btn" onclick="event.stopPropagation(); changeSlide(-1)">&larr;</button>
+                    ${createCardHTML(activeCard)}
+                    <button class="nav-btn" onclick="event.stopPropagation(); changeSlide(1)">&rarr;</button>
+                </div>
+            `;
+        }
+    }
+
+    window.onload = function() {
+        renderDashboard();
+    };
+</script>
+
+</body>
+</html>
